@@ -85,6 +85,15 @@ The design discussion showed that choosing the shortest implementation path is n
 **How we directed and evaluated the agent, including suggestions we disagreed with:** [Fill in].  
 **What writing this journal taught us and what we will do differently next time:** [Fill in].
 
+## 8. Edge-case follow-up (2026-11-11)
+
+Manual testing confirmed that punctuation-only and emoji-only cells are preserved after adding a shared check for nonblank strings with no letters or digits. Both preview and full-column execution use this check because the full operation independently reads and translates the filtered rows rather than reusing preview results. The build and formatter passed; two temporary regression tests passed and were removed at our request pending the final testing phase.
+
+We may consider handling these remaining cases later today, if time permits:
+
+- **Emoji mixed with text:** Manual testing showed that LibreTranslate can drop emoji while translating surrounding text. Consider preserving emoji separately and restoring them without changing their order or placement. This is not implemented yet.
+- **HTML-only cells:** Manual testing showed incorrect translation when HTML was sent as plain text. Investigate LibreTranslate's `format: "html"` option and decide how to distinguish HTML containing readable text from markup with no readable text. Mixed HTML/plain-text batches also need consideration because the format applies to the request. This is not implemented yet.
+
 ---
 
 **Next journal update:** Add exact file paths, partner roles, implementation commits, actual commands/results, errors, and meaningful agent transcript snippets as the work proceeds. Remove instructional placeholders before submission and revise the prose into the team's own voice.

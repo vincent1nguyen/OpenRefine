@@ -183,6 +183,10 @@ public class ColumnAdditionByTranslationOperation extends EngineDependentOperati
                             error(output, rowIndex, cell, "Unsupported cell value");
                             return false;
                         }
+                        if (LibreTranslateClient.shouldPreserveUntranslated(text)) {
+                            output.add(new CellAtRow(rowIndex, new Cell(cell.value, null)));
+                            return false;
+                        }
                         if (limit >= 0 && text.codePointCount(0, text.length()) > limit) {
                             error(output, rowIndex, cell, "Text exceeds LibreTranslate character limit of " + limit);
                             return false;

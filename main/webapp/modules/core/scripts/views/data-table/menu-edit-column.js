@@ -119,7 +119,7 @@ DataTableColumnHeaderUI.extendMenu(function(column, columnHeaderUI, menu) {
     elmts.setBlankLabel.text($.i18n('core-views/set-blank'));
     elmts.storeErrorLabel.text($.i18n('core-views/store-err'));
     elmts.copyValueLabel.text($.i18n('core-views/copy-val'));
-    elmts.okButton.text($.i18n('core-buttons/ok'));
+    elmts.okButton.html($.i18n('core-buttons/ok'));
     elmts.cancelButton.text($.i18n('core-buttons/cancel'));
     var level = DialogSystem.showDialog(frame);
     var generation = 0;

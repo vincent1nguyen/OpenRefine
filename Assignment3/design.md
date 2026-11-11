@@ -60,13 +60,13 @@ flowchart TD
 | Unsupported language pair or invalid code | Clear validation/error message |
 | Source equals target | Preserve original value |
 | Mixed languages, punctuation, emoji, HTML | Attempt translation; document limitations |
-| Non-string value | Type-specific error, not a language-detection error |
 | Duplicate output name | Use existing OpenRefine validation |
 | Server unavailable / invalid endpoint | Explain connection problem; do not commit |
 | Row-level translation failure | Mark affected row as error; continue |
 | Operation-level failure or user cancel | No partial column |
 | Preview request becomes stale | Ignore old response |
 | Very long input | [Determine limit/handling] |
+| HTML | [Determine handling] |
 
 ## 7. Maintainability, readability, extensibility
 

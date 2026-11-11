@@ -43,6 +43,8 @@ public class PreviewTranslationCommand extends Command {
                 String error = "";
                 if (!value.isNull() && !value.isTextual() && !value.isNumber() && !value.isBoolean()) {
                     error = "Unsupported cell value";
+                } else if (LibreTranslateClient.shouldPreserveUntranslated(text)) {
+                    translation = text;
                 } else if (!text.isBlank()) {
                     String language = source;
                     if (limit >= 0 && text.codePointCount(0, text.length()) > limit) {
