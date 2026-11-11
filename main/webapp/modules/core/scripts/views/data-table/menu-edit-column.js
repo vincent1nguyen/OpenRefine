@@ -105,6 +105,136 @@ DataTableColumnHeaderUI.extendMenu(function(column, columnHeaderUI, menu) {
     });
   };
 
+  var doAddColumnByTranslation = function() {
+    var frame = $(DOM.loadHTML("core", "scripts/views/data-table/add-column-by-translation-dialog.html"));
+    var elmts = DOM.bind(frame);
+    elmts.dialogHeader.text($.i18n('core-views/translate-column-title') + " " + column.name);
+    elmts.sourceLabel.text($.i18n('core-views/translation-source'));
+    elmts.targetLabel.text($.i18n('core-views/translation-target'));
+    elmts.previewLabel.text($.i18n('core-views/translation-preview'));
+    elmts.retryButton.text($.i18n('core-views/translation-retry'));
+    elmts.mixedLabel.text($.i18n('core-views/translation-mixed'));
+    elmts.newColumnLabel.text($.i18n('core-views/new-col-name'));
+    elmts.onErrorLabel.text($.i18n('core-views/on-error'));
+    elmts.setBlankLabel.text($.i18n('core-views/set-blank'));
+    elmts.storeErrorLabel.text($.i18n('core-views/store-err'));
+    elmts.copyValueLabel.text($.i18n('core-views/copy-val'));
+    elmts.okButton.text($.i18n('core-buttons/ok'));
+    elmts.cancelButton.text($.i18n('core-buttons/cancel'));
+    var level = DialogSystem.showDialog(frame);
+    var generation = 0;
+    var activeRequest = null;
+    var languages = null;
+    var sample = DataTableView.sampleVisibleRows(column);
+    var close = function() {
+      generation++;
+      if (activeRequest) { activeRequest.abort(); }
+      DialogSystem.dismissUntil(level - 1);
+    };
+    var call = function(data, success) {
+      var current = ++generation;
+      if (activeRequest) { activeRequest.abort(); }
+      Refine.wrapCSRF(function(token) {
+        if (current !== generation) { return; }
+        activeRequest = $.ajax({
+          type: "POST", url: "command/core/preview-translation", dataType: "json",
+          data: $.extend({ csrf_token: token }, data),
+          success: function(result) { if (current === generation) { success(result); } },
+          error: function(xhr, state) {
+            if (current === generation && state !== "abort") {
+              showUnavailable("LibreTranslate server is unavailable.");
+            }
+          }
+        });
+      });
+    };
+    var showUnavailable = function(message) {
+      elmts.status.text(message);
+      elmts.preview.empty();
+      elmts.okButton.prop("disabled", true);
+      elmts.retryButton.show();
+    };
+    var fill = function(select, codes, previous) {
+      select.empty().append($('<option value="">Select a language</option>'));
+      codes.sort().forEach(function(code) { select.append($('<option>').val(code).text(code)); });
+      if (codes.indexOf(previous) >= 0) { select.val(previous); }
+    };
+    var updateChoices = function(changed) {
+      var source = elmts.sourceInput.val();
+      var target = elmts.targetInput.val();
+      var sources = Object.keys(languages);
+      var targets = [];
+      if (changed === "target" && target) {
+        sources = sources.filter(function(code) { return languages[code].indexOf(target) >= 0; });
+      }
+      sources.unshift("auto");
+      if (changed === "source" && source && source !== "auto") {
+        targets = languages[source].slice();
+      } else {
+        Object.keys(languages).forEach(function(code) {
+          languages[code].forEach(function(item) { if (targets.indexOf(item) < 0) { targets.push(item); } });
+        });
+      }
+      fill(elmts.sourceInput, sources, source);
+      fill(elmts.targetInput, targets, target);
+      preview();
+    };
+    var preview = function() {
+      elmts.okButton.prop("disabled", true);
+      elmts.preview.empty();
+      var source = elmts.sourceInput.val();
+      var target = elmts.targetInput.val();
+      if (!source || !target) { elmts.status.text("Choose source and target languages."); return; }
+      elmts.status.text("Translating preview…");
+      sample = DataTableView.sampleVisibleRows(column);
+      var values = sample.values.map(function(value) {
+        return value === undefined ? null : value;
+      });
+      call({ source: source, target: target, values: JSON.stringify(values) }, function(result) {
+        if (result.code !== "ok") { showUnavailable(result.message); return; }
+        var table = $('<table class="table table-striped">');
+        table.append($('<tr>').append($('<th>').text(column.name), $('<th>').text("Translation")));
+        result.results.forEach(function(item, index) {
+          var translated = item.error || item.value;
+          var output = $('<td>').text(translated);
+          if (item.error) { output.css('color', '#777'); }
+          table.append($('<tr>').append($('<td>').text(values[index] === null ? '' : String(values[index])), output));
+        });
+        elmts.preview.empty().append(table);
+        elmts.status.empty();
+        elmts.okButton.prop("disabled", false);
+      });
+    };
+    var readiness = function() {
+      elmts.okButton.prop("disabled", true);
+      elmts.status.text("Connecting to LibreTranslate…");
+      elmts.retryButton.hide();
+      call({ action: "readiness" }, function(result) {
+        if (result.code !== "ok") { showUnavailable(result.message); return; }
+        languages = result.languages;
+        updateChoices("source");
+      });
+    };
+    elmts.sourceInput.on("change", function() { updateChoices("source"); });
+    elmts.targetInput.on("change", function() { updateChoices("target"); });
+    elmts.retryButton.on("click", readiness);
+    elmts.cancelButton.on("click", close);
+    elmts.form.on("submit", function(event) {
+      event.preventDefault();
+      var name = jQueryTrim(elmts.columnNameInput.val());
+      if (!name) { alert($.i18n('core-views/warning-col-name')); return; }
+      elmts.okButton.prop("disabled", true);
+      Refine.postCoreProcess("add-column-by-translation", {
+        baseColumnName: column.name, newColumnName: name, columnInsertIndex: columnIndex + 1,
+        source: elmts.sourceInput.val(), target: elmts.targetInput.val(),
+        onError: frame.find('input[name="translation-onerror"]:checked').val()
+      }, {}, { modelsChanged: true, rowIdsPreserved: true, recordIdsPreserved: true }, {
+        onDone: close, onError: function(result) { elmts.okButton.prop("disabled", false); alert(result.message); }
+      });
+    });
+    readiness();
+  };
+
   var doAddColumnByFetchingURLs = function() {
     var frame = $(
         DOM.loadHTML("core", "scripts/views/data-table/add-column-by-fetching-urls-dialog.html")
@@ -611,6 +741,12 @@ DataTableColumnHeaderUI.extendMenu(function(column, columnHeaderUI, menu) {
         label: $.i18n('core-views/add-col-recon-val'),
         icon: 'images/operations/data-extension.svg',
         click: doAddColumnByReconciliation
+      },
+      {
+        id: "core/add-column-by-translation",
+        label: $.i18n('core-views/translate-column'),
+        icon: 'images/operations/add.svg',
+        click: doAddColumnByTranslation
       },
       {},
       {
