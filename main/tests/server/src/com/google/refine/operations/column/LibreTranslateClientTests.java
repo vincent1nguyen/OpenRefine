@@ -20,16 +20,18 @@ public class LibreTranslateClientTests {
             server.start();
             System.setProperty("refine.libretranslate.url", server.url("/").toString());
             server.enqueue(new MockResponse.Builder()
-                    .body("[{\"code\":\"en\",\"targets\":[\"fr\"]},"
+                    .body("[{\"code\":\"en\",\"targets\":[\"fr\",\"zh-Hans\",\"\",null,123]},"
                             + "{\"code\":\"fr\",\"targets\":[\"en\"]},"
-                            + "{\"code\":\"pb\",\"targets\":[\"en\"]}]")
+                            + "{\"code\":\"zh-Hans\",\"targets\":[\"en\"]},"
+                            + "{\"code\":\"\",\"targets\":[\"en\"]}]")
                     .build());
             server.enqueue(new MockResponse.Builder().body("{\"charLimit\":100}").build());
             server.enqueue(new MockResponse.Builder().body("{\"translatedText\":[\"bonjour\",\"salut\"]}").build());
             LibreTranslateClient client = new LibreTranslateClient();
             Map<String, List<String>> languages = client.languages();
-            assertEquals(languages.get("en"), List.of("fr", "en"));
-            assertFalse(languages.containsKey("pb"));
+            assertEquals(languages.get("en"), List.of("fr", "zh-Hans", "en"));
+            assertEquals(languages.get("zh-Hans"), List.of("en", "zh-Hans"));
+            assertFalse(languages.containsKey(""));
             assertEquals(client.charLimit(), 100);
             assertEquals(client.translate(List.of("hello", "hi"), "en", "fr"), List.of("bonjour", "salut"));
         } finally {

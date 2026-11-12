@@ -8,13 +8,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -96,18 +92,17 @@ public class LibreTranslateClient {
     public Map<String, List<String>> languages() throws IOException, InterruptedException {
         JsonNode json = request("languages", null);
         Map<String, List<String>> result = new HashMap<>();
-        Set<String> isoCodes = new HashSet<>(Arrays.asList(Locale.getISOLanguages()));
         if (!json.isArray()) {
             throw new IOException("Invalid LibreTranslate languages response");
         }
         for (JsonNode language : json) {
             String code = language.path("code").asText();
-            if (!isoCodes.contains(code)) {
+            if (!language.path("code").isTextual() || code.isBlank()) {
                 continue;
             }
             List<String> targets = new ArrayList<>();
             for (JsonNode target : language.path("targets")) {
-                if (isoCodes.contains(target.asText())) {
+                if (target.isTextual() && !target.asText().isBlank()) {
                     targets.add(target.asText());
                 }
             }
