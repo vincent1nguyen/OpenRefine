@@ -3,7 +3,7 @@
 
 ## 1. Overview and relevant code structure
 
-We propose a **Translate column** option in the OpenRefine column dropdown. Users choose source/target languages and an output column name, inspect a real LibreTranslate preview, then click OK to run a background translation of rows included by active filters/facets. A new column is committed after success. LibreTranslate is installed and started separately, and OpenRefine sends HTTP requests to its local endpoint.
+We implemented a **Translate column** option in the OpenRefine column dropdown. Users choose source/target languages and an output column name, inspect a real LibreTranslate preview, then click OK to run a background translation of rows included by active filters/facets. A new column is committed after success. LibreTranslate is installed and started separately, and OpenRefine sends HTTP requests to its local endpoint.
 
 ## Relevant Code Structure
 
@@ -127,6 +127,8 @@ classDiagram
     HistoryEntry --> ColumnAdditionChange : records change
 ```
 
+The translation feature has two main entry points: `PreviewTranslationCommand` and `AddColumnByTranslationCommand`. Both workflows use `TranslationInput` to prepare cell values and `LibreTranslateClient` to communicate with LibreTranslate. The full translation operation uses `TranslationProcess` to process rows in batches and commits the completed results through OpenRefine's existing history system, supporting undo.
+
 ## 3. Design alternatives and rationale
 
 | Approach | Advantages | Tradeoffs | Decision |
@@ -176,6 +178,8 @@ We considered several translation services, including LibreTranslate, Microsoft 
 4. Preview sends real translation requests for a small sample; OK remains disabled while required preview work is pending. Outdated responses are ignored when selections change.
 5. Press OK to close dialog and start background translation for applicable filtered rows; display progress and allow cancellation.
 6. Commit the new column after success. Cancellation or operation-wide failure produces no partial column.
+
+For instructions on setting up and running the feature, see [commands.md](./commands.md).
 
 ## 6. Error Handling and Edge Cases
 
