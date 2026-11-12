@@ -29,11 +29,6 @@ public class LibreTranslateClient {
     public final int batchSize;
     private final int retries;
 
-    /** Preserve nonblank symbol-only text without language detection or translation. */
-    public static boolean shouldPreserveUntranslated(String text) {
-        return !text.isBlank() && text.codePoints().noneMatch(Character::isLetterOrDigit);
-    }
-
     public LibreTranslateClient() {
         endpoint = URI.create(setting("refine.libretranslate.url", "REFINE_LIBRETRANSLATE_URL", "http://127.0.0.1:5000"));
         String host = endpoint.getHost();

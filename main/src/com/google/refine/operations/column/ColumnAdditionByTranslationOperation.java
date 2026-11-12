@@ -30,7 +30,6 @@ import com.google.refine.operations.EngineDependentOperation;
 import com.google.refine.operations.OnError;
 import com.google.refine.process.LongRunningProcess;
 import com.google.refine.process.Process;
-import com.google.refine.util.DetectLanguageUtils;
 
 public class ColumnAdditionByTranslationOperation extends EngineDependentOperation {
 
@@ -173,44 +172,21 @@ public class ColumnAdditionByTranslationOperation extends EngineDependentOperati
                     @Override
                     public boolean visit(Project p, int rowIndex, Row row) {
                         Cell cell = row.getCell(column.getCellIndex());
-                        if (cell == null || cell.value == null || cell.value.toString().isBlank()) {
-                            return false;
-                        }
-                        String text;
-                        if (cell.value instanceof String || cell.value instanceof Number || cell.value instanceof Boolean) {
-                            text = cell.value.toString();
-                        } else {
-                            error(output, rowIndex, cell, "Unsupported cell value");
-                            return false;
-                        }
-                        if (LibreTranslateClient.shouldPreserveUntranslated(text)) {
-                            output.add(new CellAtRow(rowIndex, new Cell(cell.value, null)));
-                            return false;
-                        }
-                        if (limit >= 0 && text.codePointCount(0, text.length()) > limit) {
-                            error(output, rowIndex, cell, "Text exceeds LibreTranslate character limit of " + limit);
-                            return false;
-                        }
-                        String detected = source;
-                        if ("auto".equals(source)) {
-                            try {
-                                var language = DetectLanguageUtils.detect(text);
-                                if (!language.isPresent()) {
-                                    error(output, rowIndex, cell, "Cannot detect language");
-                                    return false;
-                                }
-                                detected = language.get().getLanguage();
-                            } catch (IOException e) {
-                                error(output, rowIndex, cell, "Cannot detect language: " + e.getMessage());
-                                return false;
-                            }
-                        }
-                        if (detected.equals(target)) {
-                            output.add(new CellAtRow(rowIndex, new Cell(cell.value, null)));
-                        } else if (!languages.getOrDefault(detected, List.of()).contains(target)) {
-                            error(output, rowIndex, cell, "Language package " + detected + " → " + target + " is not installed");
-                        } else {
-                            groups.computeIfAbsent(detected, ignored -> new ArrayList<>()).add(new Input(rowIndex, cell, text));
+                        TranslationInput input = TranslationInput.prepare(cell == null ? null : cell.value,
+                                source, target, languages, limit);
+                        switch (input.action()) {
+                            case BLANK:
+                                break;
+                            case PRESERVE:
+                                output.add(new CellAtRow(rowIndex, new Cell(cell.value, null)));
+                                break;
+                            case ERROR:
+                                error(output, rowIndex, cell, input.error());
+                                break;
+                            case TRANSLATE:
+                                groups.computeIfAbsent(input.language(), ignored -> new ArrayList<>())
+                                        .add(new Input(rowIndex, cell, input.text()));
+                                break;
                         }
                         return false;
                     }
@@ -232,6 +208,7 @@ public class ColumnAdditionByTranslationOperation extends EngineDependentOperati
                 if (_canceled) {
                     return;
                 }
+                // Commit accumulated results together so cancellation or failure leaves no partial column.
                 project.history.addEntry(new HistoryEntry(historyId, project, _description,
                         ColumnAdditionByTranslationOperation.this,
                         new ColumnAdditionChange(newColumnName, columnInsertIndex, output)));
@@ -261,6 +238,7 @@ public class ColumnAdditionByTranslationOperation extends EngineDependentOperati
                     Input input = inputs.get(0);
                     error(output, input.row, input.cell, e.getMessage());
                 } else {
+                    // Split rejected batches until failing cells can receive the selected error policy.
                     int middle = inputs.size() / 2;
                     translateBatch(client, language, inputs.subList(0, middle), output);
                     translateBatch(client, language, inputs.subList(middle, inputs.size()), output);

@@ -14,7 +14,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 
 import com.google.refine.commands.Command;
 import com.google.refine.operations.column.LibreTranslateClient;
-import com.google.refine.util.DetectLanguageUtils;
+import com.google.refine.operations.column.TranslationInput;
 import com.google.refine.util.ParsingUtilities;
 
 public class PreviewTranslationCommand extends Command {
@@ -38,41 +38,17 @@ public class PreviewTranslationCommand extends Command {
             JsonNode values = ParsingUtilities.mapper.readTree(request.getParameter("values"));
             List<Map<String, String>> results = new ArrayList<>();
             for (JsonNode value : values) {
-                String text = value.isNull() ? "" : value.asText();
-                String translation = "";
-                String error = "";
-                if (!value.isNull() && !value.isTextual() && !value.isNumber() && !value.isBoolean()) {
-                    error = "Unsupported cell value";
-                } else if (LibreTranslateClient.shouldPreserveUntranslated(text)) {
-                    translation = text;
-                } else if (!text.isBlank()) {
-                    String language = source;
-                    if (limit >= 0 && text.codePointCount(0, text.length()) > limit) {
-                        error = "Text exceeds LibreTranslate character limit of " + limit;
-                    } else if ("auto".equals(source)) {
-                        try {
-                            var detected = DetectLanguageUtils.detect(text);
-                            if (detected.isPresent()) {
-                                language = detected.get().getLanguage();
-                            } else {
-                                error = "Cannot detect language";
-                            }
-                        } catch (IOException e) {
-                            error = "Cannot detect language: " + e.getMessage();
-                        }
-                    }
-                    if (error.isEmpty()) {
-                        if (language.equals(target)) {
-                            translation = text;
-                        } else if (!languages.getOrDefault(language, List.of()).contains(target)) {
-                            error = "Language package " + language + " → " + target + " is not installed";
-                        } else {
-                            try {
-                                translation = client.translate(List.of(text), language, target).get(0);
-                            } catch (LibreTranslateClient.TranslationException e) {
-                                error = e.getMessage();
-                            }
-                        }
+                Object cellValue = value.isNull() ? null
+                        : value.isTextual() || value.isNumber() || value.isBoolean() ? value.asText() : value;
+                TranslationInput input = TranslationInput.prepare(cellValue, source, target, languages, limit);
+                String translation = input.text();
+                String error = input.error();
+                if (input.action() == TranslationInput.Action.TRANSLATE) {
+                    try {
+                        translation = client.translate(List.of(input.text()), input.language(), target).get(0);
+                    } catch (LibreTranslateClient.TranslationException e) {
+                        translation = "";
+                        error = e.getMessage();
                     }
                 }
                 results.add(Map.of("value", translation, "error", error));

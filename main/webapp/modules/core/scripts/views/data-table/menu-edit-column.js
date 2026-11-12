@@ -125,13 +125,13 @@ DataTableColumnHeaderUI.extendMenu(function(column, columnHeaderUI, menu) {
     var generation = 0;
     var activeRequest = null;
     var languages = null;
-    var sample = DataTableView.sampleVisibleRows(column);
     var close = function() {
       generation++;
       if (activeRequest) { activeRequest.abort(); }
       DialogSystem.dismissUntil(level - 1);
     };
     var call = function(data, success) {
+      // Aborting saves work; the generation check also rejects responses already in flight.
       var current = ++generation;
       if (activeRequest) { activeRequest.abort(); }
       Refine.wrapCSRF(function(token) {
@@ -142,7 +142,7 @@ DataTableColumnHeaderUI.extendMenu(function(column, columnHeaderUI, menu) {
           success: function(result) { if (current === generation) { success(result); } },
           error: function(xhr, state) {
             if (current === generation && state !== "abort") {
-              showUnavailable("LibreTranslate server is unavailable.");
+              showUnavailable($.i18n('core-views/translation-unavailable'));
             }
           }
         });
@@ -155,7 +155,7 @@ DataTableColumnHeaderUI.extendMenu(function(column, columnHeaderUI, menu) {
       elmts.retryButton.show();
     };
     var fill = function(select, codes, previous) {
-      select.empty().append($('<option value="">Select a language</option>'));
+      select.empty().append($('<option value="">').text($.i18n('core-views/translation-select-language')));
       codes.sort().forEach(function(code) { select.append($('<option>').val(code).text(code)); });
       if (codes.indexOf(previous) >= 0) { select.val(previous); }
     };
@@ -184,16 +184,16 @@ DataTableColumnHeaderUI.extendMenu(function(column, columnHeaderUI, menu) {
       elmts.preview.empty();
       var source = elmts.sourceInput.val();
       var target = elmts.targetInput.val();
-      if (!source || !target) { elmts.status.text("Choose source and target languages."); return; }
-      elmts.status.text("Translating preview…");
-      sample = DataTableView.sampleVisibleRows(column);
+      if (!source || !target) { elmts.status.text($.i18n('core-views/translation-choose-languages')); return; }
+      elmts.status.text($.i18n('core-views/translation-loading-preview'));
+      var sample = DataTableView.sampleVisibleRows(column);
       var values = sample.values.map(function(value) {
         return value === undefined ? null : value;
       });
       call({ source: source, target: target, values: JSON.stringify(values) }, function(result) {
         if (result.code !== "ok") { showUnavailable(result.message); return; }
         var table = $('<table class="table table-striped">');
-        table.append($('<tr>').append($('<th>').text(column.name), $('<th>').text("Translation")));
+        table.append($('<tr>').append($('<th>').text(column.name), $('<th>').text($.i18n('core-views/translation-result'))));
         result.results.forEach(function(item, index) {
           var translated = item.error || item.value;
           var output = $('<td>').text(translated);
@@ -207,7 +207,7 @@ DataTableColumnHeaderUI.extendMenu(function(column, columnHeaderUI, menu) {
     };
     var readiness = function() {
       elmts.okButton.prop("disabled", true);
-      elmts.status.text("Connecting to LibreTranslate…");
+      elmts.status.text($.i18n('core-views/translation-connecting'));
       elmts.retryButton.hide();
       call({ action: "readiness" }, function(result) {
         if (result.code !== "ok") { showUnavailable(result.message); return; }
