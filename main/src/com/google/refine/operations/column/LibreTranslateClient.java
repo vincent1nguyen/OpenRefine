@@ -34,7 +34,7 @@ public class LibreTranslateClient {
             throw new IllegalArgumentException("LibreTranslate URL must be a local HTTP endpoint");
         }
         timeout = Duration.ofSeconds(Integer.parseInt(setting("refine.libretranslate.timeout", "REFINE_LIBRETRANSLATE_TIMEOUT", "30")));
-        batchSize = Integer.parseInt(setting("refine.libretranslate.batch_size", "REFINE_LIBRETRANSLATE_BATCH_SIZE", "20"));
+        batchSize = Integer.parseInt(setting("refine.libretranslate.batch_size", "REFINE_LIBRETRANSLATE_BATCH_SIZE", "5"));
         retries = Integer.parseInt(setting("refine.libretranslate.retries", "REFINE_LIBRETRANSLATE_RETRIES", "2"));
         if (batchSize < 1 || timeout.isNegative() || timeout.isZero() || retries < 0) {
             throw new IllegalArgumentException("Invalid LibreTranslate configuration");
