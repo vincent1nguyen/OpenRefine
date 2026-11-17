@@ -40,6 +40,10 @@ public record TranslationInput(Action action, String text, String language, Stri
                     return failure("Cannot detect language");
                 }
                 language = detected.get().getLanguage();
+                // The detector uses zh, while some LibreTranslate installations advertise zh-Hans.
+                if ("zh".equals(language) && !languages.containsKey(language) && languages.containsKey("zh-Hans")) {
+                    language = "zh-Hans";
+                }
             } catch (IOException e) {
                 return failure("Cannot detect language: " + e.getMessage());
             }
