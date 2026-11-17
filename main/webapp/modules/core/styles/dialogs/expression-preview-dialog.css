@@ -97,7 +97,8 @@ textarea.expression-preview-code {
 #expression-preview-tabs-preview td, #expression-preview-tabs-preview th,
 #expression-preview-tabs-help td, #expression-preview-tabs-help th,
 #expression-preview-tabs-history td, #expression-preview-tabs-history th,
-#expression-preview-tabs-starred td, #expression-preview-tabs-starred th {
+#expression-preview-tabs-starred td, #expression-preview-tabs-starred th,
+.translation-preview-table td, .translation-preview-table th {
   padding: var(--padding-tight);
 }
 
@@ -116,10 +117,15 @@ textarea.expression-preview-code {
 
 .expression-preview-container td {
   padding: 2px 5px;
+}
+
+.expression-preview-container td,
+.translation-preview-table td {
   border-top: 1px solid #ccc;
 }
 
-td.expression-preview-heading {
+td.expression-preview-heading,
+.translation-preview-table th {
   border-top: none;
   background: #ddd;
   font-weight: bold;

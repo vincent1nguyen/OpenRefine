@@ -192,7 +192,7 @@ DataTableColumnHeaderUI.extendMenu(function(column, columnHeaderUI, menu) {
       });
       call({ source: source, target: target, values: JSON.stringify(values) }, function(result) {
         if (result.code !== "ok") { showUnavailable(result.message); return; }
-        var table = $('<table class="table table-striped">');
+        var table = $('<table class="translation-preview-table">');
         table.append($('<tr>').append($('<th>').text(column.name), $('<th>').text($.i18n('core-views/translation-result'))));
         result.results.forEach(function(item, index) {
           var translated = item.error || item.value;
