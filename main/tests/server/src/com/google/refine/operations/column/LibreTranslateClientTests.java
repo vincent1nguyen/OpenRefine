@@ -14,6 +14,14 @@ import org.testng.annotations.Test;
 public class LibreTranslateClientTests {
 
     @Test
+    public void resolvesDetectedChineseToInstalledSimplifiedChinese() {
+        TranslationInput input = TranslationInput.prepare("今天天气很好，我们一起去公园散步，欣赏美丽的花草树木。",
+                "auto", "en", Map.of("zh-Hans", List.of("en")), -1);
+        assertEquals(input.action(), TranslationInput.Action.TRANSLATE);
+        assertEquals(input.language(), "zh-Hans");
+    }
+
+    @Test
     public void readsInstalledPairsLimitAndBatchTranslation() throws Exception {
         String previous = System.getProperty("refine.libretranslate.url");
         try (MockWebServer server = new MockWebServer()) {
